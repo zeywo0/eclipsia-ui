@@ -4586,7 +4586,7 @@ Library.Themes["Flutterbat"] = palette("150E1A 1A1221 20162A 33233F 2F2038 6A4A7
 Library.Themes["Flutterbat"].Bats = true
 -- mascot: Image is a direct png link (downloaded once) or an rbxassetid, Sound is a sound id
 Library.Themes["Flutterbat"].Mascot = {
-	Image = "https://i.postimg.cc/4y2RRBRp/flutterbat-Icon.png",
+	Image = "https://raw.githubusercontent.com/zeywo0/eclipsia-ui/main/flutterbatIcon.png",
 	Sound = 3249461351,
 	Volume = 1,
 	Width = 120,
