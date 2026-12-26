@@ -4602,7 +4602,6 @@ local BAT_WING_L = "\137\80\78\71\13\10\26\10\0\0\0\13\73\72\68\82\0\0\0\100\0\0
 -- true if the data looks like a png / jpeg / webp file (not an html error page)
 
 local function isImageData(data)
-    -- Проверяем, что данные начинаются с заголовков реальных изображений (PNG, JPG, WEBP)
     return type(data) == "string" and #data > 64 and 
         (string.sub(data, 2, 4) == "PNG" or string.sub(data, 1, 3) == "\255\216\255" or string.sub(data, 1, 4) == "RIFF")
 end
@@ -4625,6 +4624,38 @@ local function loadAsset(window, fileName, url)
             if not isfolder(folder) then makefolder(folder) end
         end
     end)
+
+    local path = folder .. "/" .. fileName
+    local needsDownload = true
+
+    if isfile(path) then
+        local ok, content = pcall(readfile, path)
+        needsDownload = not (ok and isImageData(content))
+    end
+
+    if needsDownload then
+        local ok, data = pcall(function() 
+            return game:HttpGet(url) 
+        end)
+        
+        if not ok or not isImageData(data) then
+            warn("[Eclipsia] Не удалось загрузить изображение. Возможно, ссылка битая или отдает HTML-ошибку. Ссылка: " .. url)
+            return nil
+        end
+        
+        local saveOk = pcall(writefile, path, data)
+        if not saveOk then
+            warn("[Eclipsia] Не удалось сохранить файл: " .. path)
+            return nil
+        end
+    end
+
+    local ok, id = pcall(getAssetFunc, path)
+    if not ok then
+        warn("[Eclipsia] Ошибка getcustomasset/loadcustomasset для " .. path .. " | " .. tostring(id))
+    end
+    return ok and id or nil
+end
 
     local path = folder .. "/" .. fileName
     local needsDownload = true
