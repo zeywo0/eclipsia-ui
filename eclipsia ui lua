@@ -4602,41 +4602,61 @@ local BAT_WING_L = "\137\80\78\71\13\10\26\10\0\0\0\13\73\72\68\82\0\0\0\100\0\0
 -- true if the data looks like a png / jpeg / webp file (not an html error page)
 
 local function isImageData(data)
-	return type(data) == "string" and #data > 64
-	and (string.sub(data, 2, 4) == "PNG" or string.sub(data, 1, 3) == "\255\216\255" or string.sub(data, 1, 4) == "RIFF")
+    -- Проверяем, что данные начинаются с заголовков реальных изображений (PNG, JPG, WEBP)
+    return type(data) == "string" and #data > 64 and 
+        (string.sub(data, 2, 4) == "PNG" or string.sub(data, 1, 3) == "\255\216\255" or string.sub(data, 1, 4) == "RIFF")
 end
 
-local function downloadImage(url)
-	-- 1. Прямая загрузка через game:HttpGet (самый надежный способ для raw.githubusercontent, как в Femboy GG)
-	local ok, data = pcall(function()
-		return game:HttpGet(url)
-	end)
-	
-	if ok and type(data) == "string" and #data > 64 then
-		if isImageData(data) then
-			return data
-		else
-			warn("[Eclipsia] Загруженные данные не являются изображением. Начало ответа: " .. string.sub(data, 1, 100))
-		end
-	end
+local function loadAsset(window, fileName, url)
+    if type(url) == "string" and string.sub(url, 1, 4) == "rbxa" then
+        return url
+    end
 
-	local env = getgenv and getgenv() or {}
-	local request = (env.syn and env.syn.request) or env.http_request or env.request or (env.http and env.http.request)
-	
-	if request then
-		local okRequest, response = pcall(request, { Url = url, Method = "GET" })
-		if okRequest and type(response) == "table" and type(response.Body) == "string" then
-			if isImageData(response.Body) then
-				return response.Body
-			else
-				warn("[Eclipsia] Request вернул не изображение. Начало ответа: " .. string.sub(response.Body, 1, 100))
-			end
-		end
-	end
+    local getAssetFunc = getcustomasset or loadcustomasset
+    if type(writefile) ~= "function" or type(isfile) ~= "function" or typeof(getAssetFunc) ~= "function" then
+        warn("[Eclipsia] Для загрузки изображений нужны функции: writefile, isfile и getcustomasset/loadcustomasset")
+        return nil
+    end
 
-	return nil
+    local folder = window.ConfigFolder .. "/assets"
+    pcall(function()
+        if type(isfolder) == "function" and type(makefolder) == "function" then
+            if not isfolder(window.ConfigFolder) then makefolder(window.ConfigFolder) end
+            if not isfolder(folder) then makefolder(folder) end
+        end
+    end)
+
+    local path = folder .. "/" .. fileName
+    local needsDownload = true
+
+    if isfile(path) then
+        local ok, content = pcall(readfile, path)
+        needsDownload = not (ok and isImageData(content))
+    end
+
+    if needsDownload then
+        local ok, data = pcall(function() 
+            return game:HttpGet(url) 
+        end)
+        
+        if not ok or not isImageData(data) then
+            warn("[Eclipsia] Не удалось загрузить изображение. Возможно, ссылка битая или отдает HTML-ошибку. Ссылка: " .. url)
+            return nil
+        end
+        
+        local saveOk = pcall(writefile, path, data)
+        if not saveOk then
+            warn("[Eclipsia] Не удалось сохранить файл: " .. path)
+            return nil
+        end
+    end
+
+    local ok, id = pcall(getAssetFunc, path)
+    if not ok then
+        warn("[Eclipsia] Ошибка getcustomasset/loadcustomasset для " .. path .. " | " .. tostring(id))
+    end
+    return ok and id or nil
 end
-
 -- returns a content id for a url / file; png data can be given directly
 
 local function loadAsset(window, fileName, url, data)
@@ -5147,16 +5167,17 @@ function Window:_updateMascot()
 		Parent = self.Root,
 	})
 	self._mascot = button
-	task.spawn(function()
-		print("[Eclipsia] mascot: loading " .. tostring(mascot.Image))
-		local id = loadAsset(self, "mascot_" .. string.sub((string.gsub(tostring(mascot.Image), "[^%w]", "")), -24) .. ".png", mascot.Image)
-		if id and button.Parent then
-			button.Image = id
-			print("[Eclipsia] mascot: loaded")
-		else
-			warn("[Eclipsia] mascot: image was not loaded")
-		end
-	end)
+    task.spawn(function()
+        print("[Eclipsia] mascot: loading " .. tostring(mascot.Image))
+        local id = loadAsset(self, "mascot.png", mascot.Image)
+        
+        if id and button.Parent then
+            button.Image = id
+            print("[Eclipsia] mascot: loaded successfully")
+        else
+            warn("[Eclipsia] mascot: image was not loaded. Проверьте консоль (F9) выше.")
+        end
+    end)
 
 	local sound
 	if mascot.Sound then
