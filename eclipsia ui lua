@@ -4590,7 +4590,7 @@ Library.Themes["Flutterbat"].Mascot = {
 	Width = 170,
 	Height = 170,
 	X = 100, -- center from the left edge of the window
-	Y = 24, -- how far the mascot goes down into the window
+	Y = 40, -- how far the mascot goes down into the window
 }
 
 local BAT_FRAMES = {
@@ -5107,7 +5107,7 @@ function Window:_updateMascot()
 		BackgroundTransparency = 1,
 		AutoButtonColor = false,
 		ScaleType = Enum.ScaleType.Fit,
-		ZIndex = 50,
+		ZIndex = 0,
 		Image = "",
 		Parent = self.Root,
 	})
