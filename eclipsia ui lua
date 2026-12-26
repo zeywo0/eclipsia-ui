@@ -4690,56 +4690,6 @@ end
 end
 -- returns a content id for a url / file; png data can be given directly
 
-local function loadAsset(window, fileName, url, data)
-	if type(url) == "string" and string.sub(url, 1, 4) == "rbxa" then
-		return url
-	end
-	
-	local getAssetFunc = getcustomasset or loadcustomasset
-	if type(writefile) ~= "function" or type(isfile) ~= "function" or typeof(getAssetFunc) ~= "function" then
-		warn("[Eclipsia] Для загрузки изображений нужны функции: writefile, isfile и getcustomasset/loadcustomasset")
-		return nil
-	end
-	
-	local folder = window.ConfigFolder .. "/assets"
-	pcall(function()
-		if type(isfolder) == "function" and type(makefolder) == "function" then
-			if not isfolder(window.ConfigFolder) then
-				makefolder(window.ConfigFolder)
-			end
-			if not isfolder(folder) then
-				makefolder(folder)
-			end
-		end
-	end)
-	
-	local path = folder .. "/" .. fileName
-	local needsDownload = true
-	if isfile(path) then
-		local okRead, content = pcall(readfile, path)
-		needsDownload = not (okRead and isImageData(content))
-	end
-	
-	if needsDownload then
-		local content = data or downloadImage(url)
-		if not content then
-			warn("[Eclipsia] Не удалось скачать изображение по ссылке: " .. tostring(url))
-			return nil
-		end
-		local okWrite, err = pcall(writefile, path, content)
-		if not okWrite then
-			warn("[Eclipsia] Не удалось сохранить изображение в " .. path .. " | Ошибка: " .. tostring(err))
-			return nil
-		end
-	end
-	
-	local ok, id = pcall(getAssetFunc, path)
-	if not ok then
-		warn("[Eclipsia] Функция getcustomasset/loadcustomasset завершилась с ошибкой для " .. path .. " | Ошибка: " .. tostring(id))
-	end
-	return ok and id or nil
-end
-
 local function copyColors(source)
 	local colors = {}
 	for _, entry in ipairs(Library.ThemeKeys) do
